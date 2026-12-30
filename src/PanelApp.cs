@@ -111,9 +111,89 @@ class PanelApp : Form
         };
         rules.Controls.Add(r);
     }
+    string ChooseApp()
+    {
+        using (var dialog = new Form { Text = T("Lisää ohjelma", "Add app"), ClientSize = new Size(500, 395),
+                                       BackColor = Theme.Ink, ForeColor = Theme.Light, Font = Theme.Body,
+                                       StartPosition = FormStartPosition.CenterParent, MinimizeBox = false,
+                                       MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog,
+                                       ShowInTaskbar = false, Icon = Icon })
+        {
+            Caption(dialog, T("Valitse äänilähde", "Choose an audio source"), 20, 12, 458, 32, Theme.Bold,
+                    Theme.Light);
+            Caption(dialog,
+                    T("Sääntö koskee kaikkia samannimisiä prosesseja.",
+                      "The rule applies to all processes with this name."),
+                    20, 46, 458, 26, Theme.Small, Theme.Dim);
+            var choices =
+                new ListBox { BackColor = Theme.Surface, ForeColor = Theme.Light,
+                              BorderStyle = BorderStyle.None, Font = Theme.Bold, IntegralHeight = false };
+            Place(dialog, choices, 20, 86, 460, 225);
+            choices.Items.AddRange(live.Items.Cast<string>()
+                                       .Select(SessionName)
+                                       .Distinct(StringComparer.OrdinalIgnoreCase)
+                                       .ToArray());
+            if (choices.Items.Count == 0)
+            {
+                choices.Visible = false;
+                Caption(dialog,
+                        T("Ei ääni-istuntoja. Valitse ohjelma tiedostosta.",
+                          "No audio sessions. Browse for an executable."),
+                        20, 127, 460, 42, Theme.Body, Theme.Dim);
+            }
+            string selected = null;
+            Action confirm = () =>
+            {
+                if (choices.SelectedItem == null)
+                    return;
+                selected = choices.SelectedItem.ToString();
+                dialog.DialogResult = DialogResult.OK;
+            };
+            var ok = ActionButton(dialog, T("Lisää", "Add"), 365, 333, 115, 40, confirm, true);
+            ok.Enabled = false;
+            choices.SelectedIndexChanged += (s, e) => ok.Enabled = choices.SelectedIndex >= 0;
+            choices.DoubleClick += (s, e) => confirm();
+            dialog.AcceptButton = ok;
+            var cancel = ActionButton(dialog, T("Peruuta", "Cancel"), 245, 333, 108, 40,
+                                      () => dialog.DialogResult = DialogResult.Cancel);
+            dialog.CancelButton = cancel;
+            ActionButton(dialog, T("Selaa .exe-tiedostoja…", "Browse for .exe…"), 20, 333, 209, 40,
+                         () =>
+                         {
+                             using (var file = new OpenFileDialog {
+                                 CheckFileExists = true, Multiselect = false, RestoreDirectory = true,
+                                 Filter = T("Ohjelmat (*.exe)|*.exe", "Applications (*.exe)|*.exe")
+                             })
+                             {
+                                 if (file.ShowDialog(dialog) != DialogResult.OK)
+                                     return;
+                                 if (!file.FileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                                     return;
+                                 selected = Path.GetFileName(file.FileName);
+                                 dialog.DialogResult = DialogResult.OK;
+                             }
+                         });
+            return dialog.ShowDialog(this) == DialogResult.OK ? selected : null;
+        }
+    }
+
+    static string SessionName(string row)
+    {
+        int end = row.LastIndexOf(".exe   ·   ", StringComparison.OrdinalIgnoreCase);
+        return end < 0 ? row : row.Substring(0, end + 4);
+    }
     bool Add(string input)
     {
-        var name = input.Trim();
+        var name = input.Trim().Trim('"');
+        if (name.Contains("\\") || name.Contains("/"))
+        {
+            if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(this, T("Valitse .exe-tiedosto.", "Choose an .exe file."));
+                return false;
+            }
+            name = name.Substring(Math.Max(name.LastIndexOf('/'), name.LastIndexOf('\\')) + 1);
+        }
         if (name.Length == 0)
             return false;
         if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
@@ -135,7 +215,11 @@ class PanelApp : Form
             Apply();
         }
         match.Checked = true;
-        rules.ScrollControlIntoView(match);
+        rules.Controls.SetChildIndex(match, 0);
+        ResizeRules();
+        rules.PerformLayout();
+        rules.AutoScrollPosition = Point.Empty;
+        match.Focus();
         return true;
     }
     void SetUpList(ListBox list, int index, string title)
@@ -170,7 +254,7 @@ class PanelApp : Form
     }
     PanelApp()
     {
-        Text = "Hiljainen   /   0.1.0-beta.2";
+        Text = "Hiljainen   /   0.1.0-beta.3";
         Font = Theme.Body;
         BackColor = Theme.Ink;
         ForeColor = Theme.Light;
@@ -221,10 +305,11 @@ class PanelApp : Form
         var add = ActionButton(main, T("+  Lisää ohjelma", "+  Add app"), 462, 221, 162, 42,
                                () =>
                                {
-                                   if (Add(entry.Text))
+                                   var input =
+                                       string.IsNullOrWhiteSpace(entry.Text) ? ChooseApp() : entry.Text;
+                                   if (input != null && Add(input))
                                    {
                                        entry.Clear();
-                                       entry.Focus();
                                    }
                                },
                                true);
@@ -255,7 +340,7 @@ class PanelApp : Form
         live.DoubleClick += (s, e) =>
         {
             if (live.SelectedItem != null)
-                Add(live.SelectedItem.ToString().Split(new[] { "   ·   " }, StringSplitOptions.None)[0]);
+                Add(SessionName(live.SelectedItem.ToString()));
         };
         SelectPage(0);
         Place(this, new Panel { BackColor = Theme.Line }, 28, 515, 624, 1);

@@ -1,14 +1,14 @@
 # Hiljainen
 
 A small Windows tray app for keeping game editors and automated playtests quiet.
-The interface defaults to Finnish. Start with `--en` for English. This is a **0.1.0-beta.2** preview for x64 Windows with .NET Framework 4.8.
+The interface defaults to Finnish. Start with `--en` for English. This is a **0.1.0-beta.3** preview for x64 Windows with .NET Framework 4.8.
 
 **Starting the app immediately enables three rules** for Unity editors, standalone Unity games and Godot. This includes games you start yourself. All matching processes can be affected.
 
 ## Quick start
 
 Download the win-x64 ZIP from Releases, extract it and start Hiljainen.exe. No installation required.
-Choose the rules you want. Type an executable name or double-click an audio session to add a rule. The Activity tab shows recent changes. X hides the app. Use the tray menu to restore audio and quit.
+Choose the rules you want. Click **Add app** with the field empty to select an audio source or browse for an executable. You can also paste a path, enter a file name or double-click an audio session. Rules match by file name only. The Activity tab shows recent changes. X hides the app. Use the tray menu to restore audio and quit.
 
 For the English interface shown below, run `.\Hiljainen.exe --en` in PowerShell from the extracted folder.
 
@@ -25,7 +25,7 @@ The two flags work independently. Quit an existing copy first. The flags only af
 ## Käyttö
 
 1. Sulje aiempi versio valinnalla **Palauta äänet ja lopeta**. Käynnistä Hiljainen.exe.
-2. Jätä kytkin päälle niiden ohjelmien kohdalle, jotka haluat mykistää. Voit lisätä ohjelman kirjoittamalla sen tiedostonimen tai kaksoisnapsauttamalla ääni-istuntoa.
+2. Jätä kytkin päälle niiden ohjelmien kohdalle, jotka haluat mykistää. Paina **Lisää ohjelma** tyhjällä kentällä valitaksesi äänilähteen tai .exe-tiedoston. Voit myös kirjoittaa nimen tai liittää polun. Sääntö koskee kaikkia samannimisiä prosesseja.
 3. **Mykistetty** tarkoittaa ohjelman vahvistamaa muutosta. **Jo mykistetty** tarkoittaa, että ääni oli valmiiksi pois. Ilmoitus näkyy neljä sekuntia päänäytöllä. Sen voi kytkeä pois.
 4. X piilottaa ikkunan. Avaa se uudelleen ilmoitusalueen turkoosista kuvakkeesta. **Palauta äänet ja lopeta** yrittää palauttaa vielä tavoitettavat omat mykistykset. Valinnat nollautuvat.
 
