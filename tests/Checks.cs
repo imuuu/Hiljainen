@@ -52,13 +52,14 @@ class Checks
     }
     static void Run()
     {
-        Require(Audio.Match("UNITY.exe", 0, new[] { Audio.Editor }), "Unity editor");
-        Require(Audio.Match("Godot_v4.4-stable_win64.exe", 0, new[] { Audio.Godot }), "Godot version");
-        Require(!Audio.Match("UnityHub.exe", 0, new[] { Audio.Editor }), "No Unity Hub");
-        Require(!Audio.Match("Game2.exe", 0, new[] { "game.exe" }), "Exact file name");
-        Require(Audio.Match("Game.exe", 0, new[] { "GAME.EXE" }), "Case insensitive");
+        Require(Audio.Match("UNITY.exe", new[] { Audio.Editor }), "Unity editor");
+        Require(Audio.Match("Godot_v4.4-stable_win64.exe", new[] { Audio.Godot }), "Godot version");
+        Require(!Audio.Match("UnityHub.exe", new[] { Audio.Editor }), "No Unity Hub");
+        Require(!Audio.Match("Game2.exe", new[] { "game.exe" }), "Exact file name");
+        Require(Audio.Match("Game.exe", new[] { "GAME.EXE" }), "Case insensitive");
         const string name = "HiljainenChecks.exe";
         int pid = Process.GetCurrentProcess().Id;
+        Require(!Audio.IsUnityGame(pid), "Test runner is not a Unity build");
         string row = "";
         int count = 0;
         var owner = new Audio();

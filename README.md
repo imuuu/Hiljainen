@@ -1,14 +1,29 @@
 # Hiljainen
 
 A small Windows tray app for keeping game editors and automated playtests quiet.
-The interface is in Finnish. This is a **0.1.0-beta.1** preview for x64 Windows with .NET Framework 4.8.
+The interface defaults to Finnish. Start with `--en` for English. This is a **0.1.0-beta.2** preview for x64 Windows with .NET Framework 4.8.
 
 **Starting the app immediately enables three rules** for Unity editors, standalone Unity games and Godot. This includes games you start yourself. All matching processes can be affected.
+
+## Quick start
+
+Download the win-x64 ZIP from Releases, extract it and start Hiljainen.exe. No installation required.
+Choose the rules you want. Type an executable name or double-click an audio session to add a rule. The Activity tab shows recent changes. X hides the app. Use the tray menu to restore audio and quit.
+
+For English with automatic detection of standalone Unity games initially **off**, open PowerShell in the extracted folder and run
+
+```powershell
+.\Hiljainen.exe --en --no-games
+```
+
+The two flags work independently. Quit an existing copy first. The flags only affect a new instance.
+
+![Finnish interface with the default rules enabled](preview.png)
 
 ## Käyttö
 
 1. Sulje aiempi versio valinnalla **Palauta äänet ja lopeta**. Käynnistä Hiljainen.exe.
-2. Jätä rasti niiden ohjelmien kohdalle, jotka haluat mykistää. Voit lisätä ohjelman kirjoittamalla sen tiedostonimen tai kaksoisnapsauttamalla ääni-istuntoa.
+2. Jätä kytkin päälle niiden ohjelmien kohdalle, jotka haluat mykistää. Voit lisätä ohjelman kirjoittamalla sen tiedostonimen tai kaksoisnapsauttamalla ääni-istuntoa.
 3. **Mykistetty** tarkoittaa ohjelman vahvistamaa muutosta. **Jo mykistetty** tarkoittaa, että ääni oli valmiiksi pois. Ilmoitus näkyy neljä sekuntia päänäytöllä. Sen voi kytkeä pois.
 4. X piilottaa ikkunan. Avaa se uudelleen ilmoitusalueen turkoosista kuvakkeesta. **Palauta äänet ja lopeta** yrittää palauttaa vielä tavoitettavat omat mykistykset. Valinnat nollautuvat.
 
@@ -16,10 +31,16 @@ The interface is in Finnish. This is a **0.1.0-beta.1** preview for x64 Windows 
 
 - Watches Windows Core Audio playback sessions on active output devices. Session notifications trigger a scan, with a fallback scan every 900 ms. It changes the per-session mute flag and checks the result.
 - Matches Unity.exe, common Godot executable names including the Godot_v prefix, and custom executable names without regard to case. A custom name applies to every process with that name, regardless of folder.
-- For standalone Unity detection it checks the executable folder for UnityPlayer.dll and a corresponding GameName_Data directory. Renamed Godot exports may need a custom rule.
+- For standalone Unity detection on fixed drives it checks the executable folder for UnityPlayer.dll and a corresponding GameName_Data directory. Renamed Godot exports may need a custom rule.
 - The tray menu lets you reopen or quit. Closing the window keeps the app running. A second launch requests that the running copy open its window.
 - Process names and IDs appear in the UI and popups. Up to 100 events stay in memory. Disable popups before screen sharing if necessary.
 - No audio capture, microphone changes, global volume adjustments, telemetry, update service, startup registration or settings files. The app reads process information and checks file existence. Windows itself can remember mixer settings.
+
+## Playing games
+
+The standalone Unity rule also covers games launched manually. Turn it off or start with `--no-games` to skip automatic Unity game detection. Name-based rules still apply. The notification window can be disabled independently.
+
+The app reads playback session process names. For unmatched sessions with standalone detection enabled, it requests [limited process query access](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-queryfullprocessimagenamew) for the executable path and caches the classification per session. It does not inject code, read game memory or write game files. Mute changes use [Windows Core Audio](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nf-audioclient-isimpleaudiovolume-setmute). Compatibility with anti-cheat systems has not been tested or certified.
 
 ## Limits
 

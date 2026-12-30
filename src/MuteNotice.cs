@@ -26,12 +26,12 @@ sealed class MuteNotice : Form
         TopMost = true;
         StartPosition = FormStartPosition.Manual;
         ClientSize = new Size(354, 90);
-        BackColor = Color.FromArgb(21, 39, 52);
-        Controls.Add(new Panel { BackColor = Color.MediumTurquoise, Bounds = new Rectangle(0, 0, 5, 90) });
-        Controls.Add(new Label { Text = "Uusi äänilähde mykistetty", ForeColor = Color.White,
-                                 Font = new Font("Segoe UI", 12, FontStyle.Bold),
+        BackColor = Theme.Surface;
+        Controls.Add(new Panel { BackColor = Theme.Mint, Bounds = new Rectangle(0, 0, 5, 90) });
+        Controls.Add(new Label { Text = Theme.T("Uusi äänilähde mykistetty", "New audio source muted"),
+                                 ForeColor = Color.White, Font = new Font("Segoe UI", 12, FontStyle.Bold),
                                  Bounds = new Rectangle(20, 14, 326, 30) });
-        detail.ForeColor = Color.MediumTurquoise;
+        detail.ForeColor = Theme.Mint;
         detail.Font = new Font("Segoe UI", 10);
         detail.AutoEllipsis = true;
         detail.UseMnemonic = false;

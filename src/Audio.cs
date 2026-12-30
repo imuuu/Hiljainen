@@ -70,7 +70,8 @@ class Audio
                         }
                         catch (COMException)
                         {
-                            log("Ilmoitus ei onnistunut, käytössä määräaikaistarkistus.");
+                            log(Theme.T("Ilmoitus ei onnistunut, käytössä määräaikaistarkistus.",
+                                        "Session notifications unavailable. Polling enabled."));
                         }
                         managers.Add(id, m);
                     }
@@ -92,9 +93,52 @@ class Audio
             Free(list);
         }
     }
-    public const string Editor = "Unity-editorit", Games = "Erilliset Unity-pelit",
-                        Godot = "Godot ja Godot-versiot";
-    internal static bool Match(string name, int pid, string[] checks)
+    static Audio()
+    {
+    }
+    public static readonly string Editor = Theme.T("Unity-editorit", "Unity editors"),
+                                  Games = Theme.T("Erilliset Unity-pelit", "Standalone Unity games"),
+                                  Godot = "Godot";
+    // Query only the image path. No PROCESS_VM_READ or write permissions.
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern Microsoft.Win32.SafeHandles.SafeProcessHandle OpenProcess(uint rights, bool inherit,
+                                                                            int pid);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool QueryFullProcessImageName(Microsoft.Win32.SafeHandles.SafeProcessHandle handle,
+                                                 uint flags, System.Text.StringBuilder path, ref int length);
+
+    internal static bool IsUnityGame(int pid)
+    {
+        const uint QueryLimitedInformation = 0x1000;
+        using (var handle = OpenProcess(QueryLimitedInformation, false, pid))
+        {
+            if (handle.IsInvalid)
+                return false;
+            int length = 32768;
+            var buffer = new System.Text.StringBuilder(length);
+            if (!QueryFullProcessImageName(handle, 0, buffer, ref length))
+                return false;
+            string path = buffer.ToString();
+            if (path.StartsWith(@"\\") || new DriveInfo(Path.GetPathRoot(path)).DriveType != DriveType.Fixed)
+                return false;
+            string dir = Path.GetDirectoryName(path);
+            return File.Exists(Path.Combine(dir, "UnityPlayer.dll")) &&
+                   Directory.Exists(Path.Combine(dir, Path.GetFileNameWithoutExtension(path) + "_Data"));
+        }
+    }
+    readonly Dictionary<string, bool> gameCache = new Dictionary<string, bool>();
+    bool ShouldMute(string name, string key, int pid, string[] checks)
+    {
+        if (Match(name, checks))
+            return true;
+        if (!checks.Contains(Games))
+            return false;
+        bool game;
+        if (!gameCache.TryGetValue(key, out game))
+            gameCache[key] = game = IsUnityGame(pid);
+        return game;
+    }
+    internal static bool Match(string name, string[] checks)
     {
         if (checks.Contains(name, StringComparer.OrdinalIgnoreCase))
             return true;
@@ -105,18 +149,7 @@ class Audio
              lower == "godot4.exe" || lower == "godot3.exe") &&
             checks.Contains(Godot))
             return true;
-        if (!checks.Contains(Games))
-            return false;
-        using (var p = Process.GetProcessById(pid))
-        {
-            string path = p.MainModule.FileName;
-            if (path.StartsWith(@"\\") ||
-                new DriveInfo(Path.GetPathRoot(path)).DriveType == DriveType.Network)
-                return false;
-            string dir = Path.GetDirectoryName(path);
-            return File.Exists(Path.Combine(dir, "UnityPlayer.dll")) &&
-                   Directory.Exists(Path.Combine(dir, Path.GetFileNameWithoutExtension(path) + "_Data"));
-        }
+        return false;
     }
     int errors;
     List<string> rows = new List<string>();
@@ -134,7 +167,7 @@ class Audio
         seen.Add(key);
         string name;
         using (var p = Process.GetProcessById(pid)) name = p.ProcessName + ".exe";
-        bool target = Match(name, pid, checks);
+        bool target = ShouldMute(name, key, pid, checks);
         var v = (Volume)o;
         int mute;
         v.Get(out mute);
@@ -145,7 +178,7 @@ class Audio
             if (mute != 0)
             {
                 owned.Add(key);
-                log("Mykistetty   " + name + "   PID " + pid);
+                log(Theme.T("Mykistetty   ", "Muted   ") + name + "   PID " + pid);
                 muted(name, pid);
             }
             else
@@ -158,7 +191,7 @@ class Audio
                 v.Set(0, IntPtr.Zero);
                 v.Get(out mute);
                 if (mute == 0)
-                    log("Mykistys poistettu   " + name + "   PID " + pid);
+                    log(Theme.T("Mykistys poistettu   ", "Restored   ") + name + "   PID " + pid);
             }
             if (mute == 0)
                 owned.Remove(key);
@@ -166,8 +199,10 @@ class Audio
                 errors++;
         }
         rows.Add(name + "   ·   " + pid + "   ·   " +
-                 (mute != 0 ? (owned.Contains(key) ? "Mykistetty" : "Jo mykistetty")
-                            : (target ? "Mykistys kesken" : "Ei mykistetty")));
+                 (mute != 0 ? (owned.Contains(key) ? Theme.T("Mykistetty", "Muted")
+                                                   : Theme.T("Jo mykistetty", "Already muted"))
+                            : (target ? Theme.T("Mykistys kesken", "Pending")
+                                      : Theme.T("Ei mykistetty", "Unmuted"))));
     }
     public void Scan()
     {
@@ -245,11 +280,16 @@ class Audio
         }
         if (errors == 0)
             owned.IntersectWith(seen);
+        foreach (var key in gameCache.Keys.Where(k => !seen.Contains(k)).ToArray())
+            gameCache.Remove(key);
         rows.Sort();
-        report(checks.Length + " sääntöä päällä    /    " + rows.Count(x => x.EndsWith("·   Mykistetty")) +
-                   " mykistetty    /    " + managers.Count + " toistolaitetta" +
-                   (errors > 0 ? "    /    Virheitä " + errors : ""),
-               rows.ToArray());
+        string status = Theme.T("Säännöt ", "Rules ") + checks.Length + "     /     " +
+                        Theme.T("Mykistetty ", "Muted ") +
+                        rows.Count(x => x.EndsWith("·   " + Theme.T("Mykistetty", "Muted"))) + "     /     " +
+                        Theme.T("Laitteet ", "Devices ") + managers.Count;
+        if (errors > 0)
+            status += Theme.T("     /     Virheet ", "     /     Errors ") + errors;
+        report(status, rows.ToArray());
     }
     public void Run()
     {
