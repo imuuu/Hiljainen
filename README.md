@@ -10,6 +10,8 @@ The interface defaults to Finnish. Start with `--en` for English. This is a **0.
 Download the win-x64 ZIP from Releases, extract it and start Hiljainen.exe. No installation required.
 Choose the rules you want. Type an executable name or double-click an audio session to add a rule. The Activity tab shows recent changes. X hides the app. Use the tray menu to restore audio and quit.
 
+For the English interface shown below, run `.\Hiljainen.exe --en` in PowerShell from the extracted folder.
+
 For English with automatic detection of standalone Unity games initially **off**, open PowerShell in the extracted folder and run
 
 ```powershell
@@ -18,7 +20,7 @@ For English with automatic detection of standalone Unity games initially **off**
 
 The two flags work independently. Quit an existing copy first. The flags only affect a new instance.
 
-![Finnish interface with the default rules enabled](preview.png)
+![English interface with the default rules enabled](preview.png)
 
 ## Käyttö
 
