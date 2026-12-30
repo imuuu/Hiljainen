@@ -20,7 +20,7 @@ For English with automatic detection of standalone Unity games initially **off**
 
 The two flags work independently. Quit an existing copy first. The flags only affect a new instance.
 
-![English interface with the default rules enabled](preview.png)
+![English interface with the default rules enabled](hiljainen-en.png)
 
 ## Käyttö
 
