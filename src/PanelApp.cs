@@ -5,7 +5,7 @@ using System.Windows.Forms;
 using System.Linq;
 using System.IO;
 using System.Threading;
-using System.Runtime.InteropServices;
+
 
 class PanelApp : Form
 {
@@ -24,29 +24,6 @@ class PanelApp : Form
     {
         return Theme.T(fi, en);
     }
-    [DllImport("user32.dll")]
-    static extern bool DestroyIcon(IntPtr h);
-    static Icon Badge()
-    {
-        using (var b = new Bitmap(32, 32)) using (var g = Graphics.FromImage(b))
-        {
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            g.FillRectangle(Brushes.MediumTurquoise, 0, 0, 32, 32);
-            g.FillPolygon(Brushes.MidnightBlue,
-                          new Point[] { new Point(5, 13), new Point(10, 13), new Point(16, 7),
-                                        new Point(16, 25), new Point(10, 19), new Point(5, 19) });
-            using (var pen = new Pen(Color.MidnightBlue, 3))
-            {
-                g.DrawLine(pen, 19, 12, 26, 20);
-                g.DrawLine(pen, 19, 20, 26, 12);
-            }
-            IntPtr h = b.GetHicon();
-            var icon = (Icon)Icon.FromHandle(h).Clone();
-            DestroyIcon(h);
-            return icon;
-        }
-    }
-
     static void Place(Control parent, Control c, int x, int y, int w, int h)
     {
         c.SetBounds(x, y, w, h);
@@ -263,7 +240,7 @@ class PanelApp : Form
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
-        Icon = Badge();
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Place(this, new PictureBox { Image = Icon.ToBitmap(), SizeMode = PictureBoxSizeMode.StretchImage },
               28, 26, 38, 38);
         Caption(this, "Hiljainen", 78, 20, 190, 48, new Font("Segoe UI Semibold", 21), Theme.Light);

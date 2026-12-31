@@ -6,7 +6,7 @@ try {
     if (!(Test-Path $compiler)) { throw 'Requires Windows x64 with .NET Framework 4.8.' }
     New-Item -ItemType Directory -Force bin | Out-Null
     $sources = (Get-ChildItem src\*.cs).FullName
-    & $compiler /nologo /warnaserror /optimize+ /platform:x64 /target:winexe /out:bin\Hiljainen.exe @sources
+    & $compiler /nologo /warnaserror /optimize+ /platform:x64 /target:winexe /win32icon:assets\Hiljainen.ico /out:bin\Hiljainen.exe @sources
     if ($LASTEXITCODE) { throw 'Build failed' }
     if ($Test) {
         & $compiler /nologo /warnaserror /platform:x64 /main:Checks /out:bin\HiljainenChecks.exe @sources tests\Checks.cs
